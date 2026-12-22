@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'pinkukumar266@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function hasValidTimestampsOnCreate(data) {
+      return isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function hasValidUpdatedTimestampOnUpdate(data) {
+      return data.createdAt == existing().createdAt && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['userId', 'email', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'email', 'createdAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 160 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAdminLock(data) {
+      return data.keys().hasAll(['locked', 'adminUid', 'adminName', 'adminContact', 'createdAt']) &&
+             data.keys().hasOnly(['locked', 'adminUid', 'adminName', 'adminContact', 'createdAt']) &&
+             data.locked is bool && data.locked == true &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 100 &&
+             data.adminContact is string && data.adminContact.size() >= 1 && data.adminContact.size() <= 160 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReferralSettings(data) {
+      return data.keys().hasAll(['directReferralBonusInr', 'updatedByUid', 'updatedAt']) &&
+             data.keys().hasOnly(['directReferralBonusInr', 'updatedByUid', 'updatedAt']) &&
+             data.directReferralBonusInr is int && data.directReferralBonusInr >= 0 && data.directReferralBonusInr <= 100000 &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['titleEnglish', 'titleHindi', 'subtitleHindi', 'descriptionHindi', 'highlightsHindi', 'priceInr', 'dailyIncentiveInr', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['titleEnglish', 'titleHindi', 'subtitleHindi', 'descriptionHindi', 'highlightsHindi', 'priceInr', 'dailyIncentiveInr', 'createdAt', 'updatedAt']) &&
+             data.titleEnglish is string && data.titleEnglish.size() >= 1 && data.titleEnglish.size() <= 120 &&
+             data.titleHindi is string && data.titleHindi.size() >= 1 && data.titleHindi.size() <= 140 &&
+             data.subtitleHindi is string && data.subtitleHindi.size() <= 300 &&
+             data.descriptionHindi is string && data.descriptionHindi.size() <= 2000 &&
+             data.highlightsHindi is string && data.highlightsHindi.size() <= 1000 &&
+             data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 10000000 &&
+             data.dailyIncentiveInr is int && data.dailyIncentiveInr >= 0 && data.dailyIncentiveInr <= 1000000;
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll(['courseId', 'lessonNumber', 'titleHindi', 'durationMinutes', 'summaryHindi', 'contentHindi', 'actionTaskHindi', 'freePreview', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['courseId', 'lessonNumber', 'titleHindi', 'durationMinutes', 'summaryHindi', 'contentHindi', 'actionTaskHindi', 'freePreview', 'createdAt', 'updatedAt']) &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.lessonNumber is int && data.lessonNumber >= 1 && data.lessonNumber <= 500 &&
+             data.titleHindi is string && data.titleHindi.size() >= 1 && data.titleHindi.size() <= 200 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600 &&
+             data.summaryHindi is string && data.summaryHindi.size() <= 1000 &&
+             data.contentHindi is string && data.contentHindi.size() <= 20000 &&
+             data.actionTaskHindi is string && data.actionTaskHindi.size() <= 1000 &&
+             data.freePreview is bool;
+    }
+
+    function isValidReferralLevel(data) {
+      return data.keys().hasAll(['levelNumber', 'requiredMembers', 'incentiveInr', 'giftReward', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['levelNumber', 'requiredMembers', 'incentiveInr', 'giftReward', 'createdAt', 'updatedAt']) &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 100 &&
+             data.requiredMembers is int && data.requiredMembers >= 1 && data.requiredMembers <= 1000000 &&
+             data.incentiveInr is int && data.incentiveInr >= 0 && data.incentiveInr <= 10000000 &&
+             data.giftReward is string && data.giftReward.size() <= 120;
+    }
+
+    function isValidBroadcastUpdate(data) {
+      return data.keys().hasAll(['title', 'message', 'category', 'createdByUid', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'message', 'category', 'createdByUid', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+             data.category in ['COURSE', 'LESSON', 'REFERRAL', 'PAYMENT', 'WITHDRAWAL', 'ANNOUNCEMENT', 'SYSTEM'] &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMemberDirectory(data) {
+      return data.keys().hasAll(['userId', 'localMemberId', 'fullName', 'referralCode', 'matrixSlot', 'funded', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'localMemberId', 'fullName', 'referralCode', 'referredByCode', 'matrixParentCode', 'matrixSlot', 'funded', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.localMemberId is int && data.localMemberId >= 0 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.referralCode is string && data.referralCode.size() >= 3 && data.referralCode.size() <= 32 &&
+             (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32)) &&
+             (!('matrixParentCode' in data) || (data.matrixParentCode is string && data.matrixParentCode.size() <= 32)) &&
+             data.matrixSlot is int && data.matrixSlot >= 0 && data.matrixSlot <= 3 &&
+             data.funded is bool;
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll(['userId', 'fullName', 'contactIdentifier', 'role', 'referralCode', 'localUserId', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'fullName', 'contactIdentifier', 'role', 'referralCode', 'localUserId', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.contactIdentifier is string && data.contactIdentifier.size() >= 1 && data.contactIdentifier.size() <= 160 &&
+             data.role in ['MEMBER', 'ADMIN'] &&
+             data.referralCode is string && data.referralCode.size() <= 32 &&
+             data.localUserId is int && data.localUserId >= 0;
+    }
+
+    function isValidEnrollment(data) {
+      return data.keys().hasAll(['userId', 'courseId', 'amountPaidInr', 'paymentMethod', 'transactionRef', 'utrNumber', 'dailyIncentiveInr', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'courseId', 'amountPaidInr', 'paymentMethod', 'transactionRef', 'utrNumber', 'dailyIncentiveInr', 'status', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.amountPaidInr is int && data.amountPaidInr >= 0 && data.amountPaidInr <= 10000000 &&
+             data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 80 &&
+             data.transactionRef is string && data.transactionRef.size() >= 1 && data.transactionRef.size() <= 64 &&
+             data.utrNumber is string && data.utrNumber.size() <= 32 &&
+             data.dailyIncentiveInr is int && data.dailyIncentiveInr >= 0 && data.dailyIncentiveInr <= 1000000 &&
+             (!('status' in data) || data.status in ['PENDING', 'APPROVED', 'REJECTED']);
+    }
+
+    function isValidWalletTx(data) {
+      return data.keys().hasAll(['userId', 'courseId', 'title', 'amountInr', 'creditDay', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'courseId', 'title', 'amountInr', 'creditDay', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.amountInr is int && data.amountInr >= -10000000 && data.amountInr <= 10000000 &&
+             data.creditDay is int && data.creditDay >= 0;
+    }
+
+    function isValidBankAccount(data) {
+      return data.keys().hasAll(['userId', 'bankingName', 'accountNumber', 'ifscCode', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'bankingName', 'accountNumber', 'ifscCode', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.bankingName is string && data.bankingName.size() >= 2 && data.bankingName.size() <= 120 &&
+             data.accountNumber is string && data.accountNumber.size() >= 9 && data.accountNumber.size() <= 22 &&
+             data.ifscCode is string && data.ifscCode.size() == 11;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.keys().hasAll(['userId', 'bankingName', 'accountNumber', 'ifscCode', 'amountInr', 'status', 'referenceId', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'bankingName', 'accountNumber', 'ifscCode', 'amountInr', 'status', 'referenceId', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.bankingName is string && data.bankingName.size() >= 2 && data.bankingName.size() <= 120 &&
+             data.accountNumber is string && data.accountNumber.size() >= 9 && data.accountNumber.size() <= 22 &&
+             data.ifscCode is string && data.ifscCode.size() == 11 &&
+             data.amountInr is int && data.amountInr >= 1 && data.amountInr <= 10000000 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.referenceId is string && data.referenceId.size() >= 2 && data.referenceId.size() <= 64;
+    }
+
+    // 1. Single Locked Admin ID Claim
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isOwner(uid) &&
+                       isValidId(uid) &&
+                       incoming().userId == uid &&
+                       !exists(/databases/$(database)/documents/app_config/admin_lock) &&
+                       isValidAdminRecord(incoming());
+      allow update, delete: if false;
+    }
+
+    // 2. App Config (Admin Lock & Shared Referral Settings)
+    match /app_config/admin_lock {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       incoming().adminUid == request.auth.uid &&
+                       !exists(/databases/$(database)/documents/app_config/admin_lock) &&
+                       isValidAdminLock(incoming());
+      allow update, delete: if false;
+    }
+
+    match /app_config/referral_settings {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidReferralSettings(incoming());
+      allow delete: if false;
+    }
+
+    // 3. Shared Catalog: Courses, Hindi Lessons, 10-Level Rewards & Live Broadcast Updates
+    match /courses/{courseId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(courseId) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidCourse(incoming());
+      allow update: if isAdmin() && isValidId(courseId) &&
+                       hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                       isValidCourse(incoming());
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /lessons/{lessonId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(lessonId) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidLesson(incoming());
+      allow update: if isAdmin() && isValidId(lessonId) &&
+                       hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                       isValidLesson(incoming());
+      allow delete: if isAdmin() && isValidId(lessonId);
+    }
+
+    match /referral_levels/{levelId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(levelId) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidReferralLevel(incoming());
+      allow update: if isAdmin() && isValidId(levelId) &&
+                       hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                       isValidReferralLevel(incoming());
+      allow delete: if isAdmin() && isValidId(levelId);
+    }
+
+    match /broadcast_updates/{updateId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(updateId) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidBroadcastUpdate(incoming());
+      allow update, delete: if isAdmin() && isValidId(updateId);
+    }
+
+    // 4. Shared Non-PII Member 1x3 Matrix Directory (No emails, mobiles, or passwords)
+    match /member_directory/{memberDocId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(memberDocId) &&
+                       (incoming().userId == request.auth.uid || isAdmin()) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidMemberDirectory(incoming());
+      allow update: if isSignedIn() && isValidId(memberDocId) &&
+                       hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                       isValidMemberDirectory(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().userId == existing().userId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'funded', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(memberDocId);
+    }
+
+    // 5. Private User Accounts & Financial Subcollections (Strict Owner or Admin Isolation)
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       (request.auth.uid == userId || isAdmin()) &&
+                       incoming().userId == userId &&
+                       (incoming().role == 'MEMBER' || isAdmin()) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidUserDoc(incoming());
+      allow update: if isSignedIn() && isValidId(userId) &&
+                       hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       isValidUserDoc(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'contactIdentifier', 'referralCode', 'localUserId', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /enrollments/{enrollmentId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(enrollmentId) &&
+                         incoming().userId == userId &&
+                         (('status' in incoming() && incoming().status == 'PENDING') || isAdmin()) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidEnrollment(incoming());
+        allow update: if isValidId(enrollmentId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                         isValidEnrollment(incoming()) &&
+                         (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             existing().status == 'REJECTED' &&
+                             incoming().status == 'PENDING'
+                           )
+                         );
+        allow delete: if isAdmin() && isValidId(enrollmentId);
+      }
+
+      match /wallet_transactions/{txId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(txId) &&
+                         incoming().userId == userId &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidWalletTx(incoming());
+        allow update: if isAdmin() && isValidId(txId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                         isValidWalletTx(incoming());
+        allow delete: if isAdmin() && isValidId(txId);
+      }
+
+      match /bank_accounts/{docId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(docId) &&
+                         incoming().userId == userId &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidBankAccount(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) && isValidId(docId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                         isValidBankAccount(incoming());
+        allow delete: if isAdmin() && isValidId(docId);
+      }
+
+      match /withdrawals/{withdrawalId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(withdrawalId) &&
+                         incoming().userId == userId &&
+                         (incoming().status == 'PENDING' || isAdmin()) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidWithdrawal(incoming());
+        allow update: if isAdmin() && isValidId(withdrawalId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidUpdatedTimestampOnUpdate(incoming()) &&
+                         isValidWithdrawal(incoming());
+        allow delete: if isAdmin() && isValidId(withdrawalId);
+      }
+    }
+
+    // CollectionGroup rules for Admin live cross-user overview
+    match /{path=**}/enrollments/{docId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    match /{path=**}/wallet_transactions/{docId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    match /{path=**}/withdrawals/{docId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

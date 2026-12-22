@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Single locked Dollar Money admin identity record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "email", "createdAt"]
+    },
+    "AdminLockConfig": {
+      "title": "AdminLockConfig",
+      "description": "Global singleton lock ensuring only one Admin ID is ever registered.",
+      "type": "object",
+      "properties": {
+        "locked": { "type": "boolean" },
+        "adminUid": { "type": "string" },
+        "adminName": { "type": "string" },
+        "adminContact": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["locked", "adminUid", "adminName", "adminContact", "createdAt"]
+    },
+    "ReferralSettingsConfig": {
+      "title": "ReferralSettingsConfig",
+      "description": "Global direct referral commission configuration synced live across all members.",
+      "type": "object",
+      "properties": {
+        "directReferralBonusInr": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["directReferralBonusInr", "updatedByUid", "updatedAt"]
+    },
+    "CourseItem": {
+      "title": "CourseItem",
+      "description": "Shared Hindi course catalog and daily return incentive plan.",
+      "type": "object",
+      "properties": {
+        "titleEnglish": { "type": "string" },
+        "titleHindi": { "type": "string" },
+        "subtitleHindi": { "type": "string" },
+        "descriptionHindi": { "type": "string" },
+        "highlightsHindi": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "dailyIncentiveInr": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["titleEnglish", "titleHindi", "subtitleHindi", "descriptionHindi", "highlightsHindi", "priceInr", "dailyIncentiveInr", "createdAt", "updatedAt"]
+    },
+    "LessonItem": {
+      "title": "LessonItem",
+      "description": "Shared Hindi lesson synced across all member devices.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "lessonNumber": { "type": "integer" },
+        "titleHindi": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "summaryHindi": { "type": "string" },
+        "contentHindi": { "type": "string" },
+        "actionTaskHindi": { "type": "string" },
+        "freePreview": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["courseId", "lessonNumber", "titleHindi", "durationMinutes", "summaryHindi", "contentHindi", "actionTaskHindi", "freePreview", "createdAt", "updatedAt"]
+    },
+    "ReferralLevelItem": {
+      "title": "ReferralLevelItem",
+      "description": "Shared 10-level team milestone rewards and gifts.",
+      "type": "object",
+      "properties": {
+        "levelNumber": { "type": "integer" },
+        "requiredMembers": { "type": "integer" },
+        "incentiveInr": { "type": "integer" },
+        "giftReward": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["levelNumber", "requiredMembers", "incentiveInr", "giftReward", "createdAt", "updatedAt"]
+    },
+    "BroadcastUpdateItem": {
+      "title": "BroadcastUpdateItem",
+      "description": "Real-time broadcast updates pushed to all Dollar Money users.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["COURSE", "LESSON", "REFERRAL", "PAYMENT", "WITHDRAWAL", "ANNOUNCEMENT", "SYSTEM"] },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["title", "message", "category", "createdByUid", "createdAt"]
+    },
+    "MemberDirectoryNode": {
+      "title": "MemberDirectoryNode",
+      "description": "Non-PII 1x3 matrix member node shared for live team growth visualization.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localMemberId": { "type": "integer" },
+        "fullName": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredByCode": { "type": "string" },
+        "matrixParentCode": { "type": "string" },
+        "matrixSlot": { "type": "integer" },
+        "funded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "localMemberId", "fullName", "referralCode", "matrixSlot", "funded", "createdAt", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile isolated per owner UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "contactIdentifier": { "type": "string" },
+        "role": { "type": "string", "enum": ["MEMBER", "ADMIN"] },
+        "referralCode": { "type": "string" },
+        "localUserId": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "fullName", "contactIdentifier", "role", "referralCode", "localUserId", "createdAt", "updatedAt"]
+    },
+    "EnrollmentRecord": {
+      "title": "EnrollmentRecord",
+      "description": "Member course fund deposit record with UTR and daily incentive.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "amountPaidInr": { "type": "integer" },
+        "paymentMethod": { "type": "string" },
+        "transactionRef": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "dailyIncentiveInr": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "courseId", "amountPaidInr", "paymentMethod", "transactionRef", "utrNumber", "dailyIncentiveInr", "createdAt", "updatedAt"]
+    },
+    "WalletTransactionRecord": {
+      "title": "WalletTransactionRecord",
+      "description": "Member wallet credit or debit transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "creditDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "courseId", "title", "amountInr", "creditDay", "createdAt", "updatedAt"]
+    },
+    "BankAccountRecord": {
+      "title": "BankAccountRecord",
+      "description": "Private member withdrawal bank account details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bankingName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "bankingName", "accountNumber", "ifscCode", "createdAt", "updatedAt"]
+    },
+    "WithdrawalRequestRecord": {
+      "title": "WithdrawalRequestRecord",
+      "description": "Member withdrawal request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bankingName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "bankingName", "accountNumber", "ifscCode", "amountInr", "status", "referenceId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Locked admin role registry."
+    },
+    "/app_config/admin_lock": {
+      "schema": { "$ref": "#/entities/AdminLockConfig" },
+      "description": "Singleton admin lock metadata."
+    },
+    "/app_config/referral_settings": {
+      "schema": { "$ref": "#/entities/ReferralSettingsConfig" },
+      "description": "Global direct referral commission configuration."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseItem" },
+      "description": "Shared courses catalog synced live across all users."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonItem" },
+      "description": "Shared Hindi lessons synced live across all users."
+    },
+    "/referral_levels/{levelId}": {
+      "schema": { "$ref": "#/entities/ReferralLevelItem" },
+      "description": "Shared 10-level team milestone rewards synced live across all users."
+    },
+    "/broadcast_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/BroadcastUpdateItem" },
+      "description": "Real-time broadcast updates delivered to all connected users."
+    },
+    "/member_directory/{memberDocId}": {
+      "schema": { "$ref": "#/entities/MemberDirectoryNode" },
+      "description": "Non-PII 1x3 matrix directory shared across members."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profiles."
+    },
+    "/users/{userId}/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/EnrollmentRecord" },
+      "description": "User-owned course fund deposits."
+    },
+    "/users/{userId}/wallet_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransactionRecord" },
+      "description": "User-owned wallet transactions."
+    },
+    "/users/{userId}/bank_accounts/{docId}": {
+      "schema": { "$ref": "#/entities/BankAccountRecord" },
+      "description": "User-owned bank details."
+    },
+    "/users/{userId}/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequestRecord" },
+      "description": "User-owned withdrawal requests."
+    }
+  }
+}

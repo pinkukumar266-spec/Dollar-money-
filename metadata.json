@@ -1,0 +1,6 @@
+{
+  "name": "Dollar Money",
+  "description": "Hindi skill-building academy with Digital Marketing, Share Market, and Team Work courses, member login, password recovery, and one-time admin control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
